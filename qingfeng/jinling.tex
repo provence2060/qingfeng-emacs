@@ -1,0 +1,25 @@
+% Qingfeng Emacs · 金陵练习稿。独立试排，非正式课程发布源。
+\documentclass[12pt,xcolor={rgb},aspectratio=169]{beamer}
+\usetheme{jinling}
+% Use xeCJK directly: the theme's ctex hook assumes Windows fonts.
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}
+\setCJKsansfont{Noto Sans CJK SC}
+\title{从对称性看特征向量}
+\begin{document}
+\begin{frame}[t]{先看两行之和}
+设 $A=\begin{bmatrix}2&1\\1&2\end{bmatrix}$。不展开行列式，能找到一个特征向量吗？
+\begin{equation}\label{eq:sum}
+  A\begin{bmatrix}1\\1\end{bmatrix}=3\begin{bmatrix}1\\1\end{bmatrix}.
+\end{equation}
+% 在下一空行补充你的解释。
+
+\end{frame}
+\begin{frame}[t]{再看正交方向}
+取与式~\eqref{eq:sum} 中向量正交的方向，直接计算得
+\[
+  A\begin{bmatrix}1\\-1\end{bmatrix}=\begin{bmatrix}1\\-1\end{bmatrix}.
+\]
+两个特征向量线性无关，分别对应特征值 $3$ 和 $1$。
+\end{frame}
+\end{document}

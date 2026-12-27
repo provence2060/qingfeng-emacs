@@ -11,14 +11,23 @@
   "Navigate the workbench without a mouse."
   (keymap-local-set "TAB" #'forward-button)
   (keymap-local-set "<backtab>" #'backward-button)
-  (setq-local mode-line-format '("  清风  1.2   ·   TAB 选择   RET 打开   C-g 取消")))
+  (setq-local mode-line-format '("  清风  1.3   ·   TAB 选择   RET 打开   C-g 取消")))
 
 (defun qf-demo ()
   "Open a new editable copy, never edit the shipped example."
   (interactive)
-  (let ((file (make-temp-file (expand-file-name "特征值-" qf-cache) nil ".tex")))
+  (qf-example-copy "example.tex" "特征值-"))
+
+(defun qf-jinling ()
+  "Open a fresh 16:9 Jinling example without touching the theme repository."
+  (interactive)
+  (qf-example-copy "jinling.tex" "金陵-")
+  (message "金陵练习稿：保存后 C-c q b 编译，C-c q y 同步预览"))
+
+(defun qf-example-copy (template prefix)
+  (let ((file (make-temp-file (expand-file-name prefix qf-cache) nil ".tex")))
     (with-temp-buffer
-      (insert-file-contents (expand-file-name "example.tex" qf-root))
+      (insert-file-contents (expand-file-name template qf-root))
       (write-region (point-min) (point-max) file nil 'silent))
     (find-file file)
     (goto-char (point-min))
@@ -32,7 +41,7 @@
   "Visit a saved exercise copy, newest first, without creating a file."
   (interactive)
   (let* ((files (seq-filter #'qf-draft-p
-                            (directory-files qf-cache t "\\`特征值-[[:alnum:]]+\\.tex\\'")))
+                            (directory-files qf-cache t "\\`\\(?:特征值\\|金陵\\)-[[:alnum:]]+\\.tex\\'")))
          (choices (mapcar
                    (lambda (file)
                      (let ((mtime (file-attribute-modification-time (file-attributes file))))
@@ -77,7 +86,7 @@
       (let ((inhibit-read-only t))
         (erase-buffer)
         (insert (propertize "\n  清风数学工作台" 'face '(:inherit font-lock-function-name-face :height 1.3 :weight bold))
-                (propertize "    Qingfeng Emacs  /  1.2\n" 'face 'shadow)
+                (propertize "    Qingfeng Emacs  /  1.3\n" 'face 'shadow)
                 (propertize "   Close the world. Open the nExt.\n\n" 'face 'shadow)
                 "   按 C-c q 后接下列单键，或点击链接。\n\n   ")
         (qf-home-action "e" "新建例题副本") (insert "     ")
@@ -89,6 +98,7 @@
         (insert (propertize "\n\n   讲义与课堂\n" 'face 'bold)
                 "   lt / lx / zt + TAB   例题 / 练习 / 真题\n")
         (qf-home-row "z 拼音·数字选字" "m 插入矩阵" "t 选择模板" "n 跳到解答")
+        (qf-home-row "= 常用公式" "x 引用公式" "y 同步预览" "B 金陵练习")
         (qf-home-row "b 编译主稿" "j 下一处错误" "p 预览 PDF" "? 回工作台")
         (insert "   C-x C-= 放大      C-x C-- 缩小      C-x C-0 还原\n"
                 (propertize "\n   研究与项目\n" 'face 'bold))

@@ -51,20 +51,62 @@
             (keymap-set map "C-c q n" #'qf-next-answer)
             map))
 
-(defun qf-matrix (input)
-  "Insert a bmatrix from rows separated by semicolons or newlines."
+(defun qf-matrix (input &optional determinant)
+  "Insert a bmatrix, or a square vmatrix for DETERMINANT, from INPUT rows."
   (interactive (list (if (use-region-p) (buffer-substring-no-properties (region-beginning) (region-end))
                        (read-string "矩阵：空格分列，分号分行：" nil nil "1 0; 0 1"))))
   (let* ((rows (mapcar (lambda (r) (split-string r "[ \t&]+" t))
                        (split-string (string-trim input) "[;；\n]")))
-         (n (length (car rows))))
+         (n (length (car rows)))
+         (env (if determinant "vmatrix" "bmatrix")))
     (unless (and (> n 0) (seq-every-p (lambda (r) (= n (length r))) rows))
       (user-error "矩阵不能为空，各行列数必须相同"))
+    (when (and determinant (/= n (length rows))) (user-error "行列式必须是方阵"))
     (atomic-change-group
       (when (use-region-p) (delete-region (region-beginning) (region-end)))
-      (insert "\\begin{bmatrix}\n  "
+      (insert "\\begin{" env "}\n  "
               (mapconcat (lambda (row) (string-join row " & ")) rows " \\\\\n  ")
-              "\n\\end{bmatrix}"))))
+              "\n\\end{" env "}"))))
+
+(defconst qf-formulas
+  '(("frac 分式" "\\frac{%s}{%s}" "分子" "分母")
+    ("sqrt 根式" "\\sqrt{%s}" "被开方项")
+    ("int 定积分" "\\int_{%2$s}^{%3$s} %1$s\\,\\mathrm{d}%4$s" "被积函数" "下限" "上限" "变量")
+    ("sum 求和" "\\sum_{%2$s}^{%3$s} %1$s" "求和项" "下限（如 k=1）" "上限")
+    ("lim 极限" "\\lim_{%2$s\\to %3$s} %1$s" "表达式" "变量" "趋向值")
+    ("det 行列式" nil "方阵：空格分列，分号分行")))
+
+(defun qf-formula (choice)
+  "Insert a formula in math mode, using the selection as its first argument."
+  (interactive (list (completing-read "公式：" qf-formulas nil t)))
+  (let* ((spec (or (assoc choice qf-formulas) (user-error "请选择公式类型")))
+         (prompts (cddr spec))
+         (selection (and (use-region-p)
+                         (buffer-substring-no-properties (region-beginning) (region-end))))
+         (args (mapcar (lambda (prompt)
+                         (let ((text (string-trim (or (and (eq prompt (car prompts)) selection)
+                                                     (read-string (concat prompt "："))))))
+                           (when (string-empty-p text) (user-error "%s不能为空" prompt))
+                           text)) prompts)))
+    (if (null (cadr spec))
+        (qf-matrix (car args) t)
+      (atomic-change-group
+        (when (use-region-p) (delete-region (region-beginning) (region-end)))
+        (insert (apply #'format (cadr spec) args))))))
+
+(defun qf-eqref ()
+  "Choose an equation with RefTeX and insert an amsmath reference."
+  (interactive)
+  (unless (bound-and-true-p reftex-mode) (user-error "请在 LaTeX 稿件中引用公式"))
+  (reftex-access-scan-info t)
+  (let (labels)
+    (dolist (entry (symbol-value reftex-docstruct-symbol))
+      (when (and (stringp (car-safe entry)) (equal (cadr entry) "e"))
+        (push (car entry) labels)))
+    (unless labels (user-error "请先在编号公式中添加 \\label{...}"))
+    (setq labels (nreverse labels))
+    (let ((label (completing-read "公式标签：" labels nil t nil nil (car labels))))
+      (when (member label labels) (insert "\\eqref{" label "}")))))
 
 (defun qf-tex-setup ()
   ;; Higham's type-specific labels; keep ordinary environments and eqref.

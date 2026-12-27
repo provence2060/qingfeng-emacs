@@ -3,6 +3,7 @@
 (require 'compile)
 (require 'qf-platform)
 (defvar qf-cache)
+(defvar qf-beamer-directory nil "Local directory containing beamerthemejinling.sty and qfcore.sty.")
 
 (defun qf-note ()
   "Visit an existing daily-vault file without indexing the vault at startup."
@@ -37,12 +38,34 @@
 (defun qf-output-dir (file)
   (expand-file-name (concat "tex/" (secure-hash 'sha256 (file-truename file)) "/") qf-cache))
 
+(defun qf-preview-pdf (file)
+  "Locate the cached PDF for a saved TeX master."
+  (let ((pdf (expand-file-name (concat (file-name-base file) ".pdf") (qf-output-dir file))))
+    (unless (and (file-regular-p pdf) (not (file-newer-than-file-p file pdf)))
+      (user-error "请先用 C-c q b 重新编译主稿"))
+    pdf))
+
+(defun qf-tex-environment ()
+  "Use the configured theme directory only for a Jinling compilation."
+  (when (and qf-beamer-directory
+             (save-excursion
+               (goto-char (point-min))
+               (re-search-forward "^[ \t]*\\\\usetheme\\(?:\\[[^]]*\\]\\)?{jinling}" nil t)))
+    (let ((dir (expand-file-name qf-beamer-directory)))
+      (unless (and (not (file-remote-p dir))
+                   (file-regular-p (expand-file-name "beamerthemejinling.sty" dir))
+                   (file-regular-p (expand-file-name "qfcore.sty" dir)))
+        (user-error "请检查 qf-beamer-directory 中的金陵主题和 qfcore.sty"))
+      (setenv "TEXINPUTS" (concat dir path-separator (getenv "TEXINPUTS"))))))
+
 (defun qf-build ()
   "Compile the saved master file with XeLaTeX outside the source tree."
   (interactive)
-  (let* ((file (qf-source)) (dir (qf-output-dir file)))
+  (let* ((file (qf-source)) (dir (qf-output-dir file))
+         (process-environment (copy-sequence process-environment)))
     (unless (equal (file-name-extension file) "tex") (user-error "请在 .tex 主稿中编译"))
     (unless (executable-find "xelatex") (user-error "没有找到 XeLaTeX"))
+    (qf-tex-environment)
     (make-directory dir t)
     (qf-command file (list "latexmk" "-norc" "-xelatex" "-synctex=1" "-halt-on-error"
                            "-file-line-error" "-interaction=nonstopmode" "-no-shell-escape"
@@ -50,10 +73,7 @@
 
 (defun qf-pdf ()
   (interactive)
-  (let* ((file (qf-source))
-         (pdf (expand-file-name (concat (file-name-base file) ".pdf") (qf-output-dir file))))
-    (when (file-newer-than-file-p file pdf) (user-error "请先用 C-c q b 重新编译主稿"))
-    (qf-open-external pdf)))
+  (qf-open-external (qf-preview-pdf (qf-source))))
 
 (defun qf-ai-draft (goal)
   "Prepare a local, unsent review request. Include text only for an active region."

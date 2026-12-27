@@ -1,10 +1,12 @@
 # Qingfeng Emacs · 清风 Emacs
 
-**1.2 · 陈峰 / Feng Chen** · GNU Emacs 30 · [中文操作指南](qingfeng/README.md) · [GPL-3.0](LICENSE)
+**1.3 · 陈峰 / Feng Chen** · GNU Emacs 30 · [中文操作指南](qingfeng/README.md) · [GPL-3.0](LICENSE)
 
 从一道线性代数例题开始：按 `C-c q e` 打开讲义副本，输入 `lx` 后按 `TAB` 写练习，`C-c q n` 转到解答。保存后按 `C-c q b` 编译，`C-c q p` 看 PDF。预览留在用户缓存，不写入源码目录。
 
 A keyboard-first setup for mathematics teaching, numerical experiments and research writing. Uses built-in Emacs libraries. No package bootstrap, telemetry or AI requests at startup. Tested on Ubuntu with GNU Emacs 30.2; macOS support is not hardware-tested.
+
+**1.3 — 数学写作与同步预览。** 在数学环境中按 `C-c q =` 输入公式，`C-c q x` 选择编号公式标签。编译成功后，按 `C-c q y` 在 Emacs 内查看对应的 PDF 页面，点正文返回主稿。`C-c q B`（大写 B）创建金陵练习稿，需要另备清风 Beamer 主题。
 
 **1.2 — 从上次停笔的地方继续。** 工作台支持找回练习稿、最近文件、切换稿件、查找匹配行和明暗主题。`C-c q h` 重新打开已保存的练习稿，`C-c q e` 始终新建副本。用 `C-c q z` 开关内置中文拼音，不改系统输入法。
 
@@ -39,6 +41,8 @@ Press `C-c q`, then a letter; `?` returns to the workbench. `C-g` cancels. The i
 | `h` / `u` / `w` | Resume a saved exercise / recent local files / switch buffers |
 | `/` / `c` / `z` | List matching lines (regexp) / toggle light and dark / toggle Pinyin |
 | `e` / `t` / `n` | Example copy / teaching template (`lt`, `lx`, `zt` + Tab) / answer |
+| `=` / `x` | Insert a formula in math mode / choose an equation label for `\eqref` |
+| `y` / `B` | Preview the matching PDF page / create a 16:9 Jinling exercise (optional theme) |
 | `m` | Turn `2 1; 1 2` into a LaTeX `bmatrix` |
 | `b` / `j` / `p` | Build a saved `.tex` master / next diagnostic / open preview |
 | `i` / `v` | RefTeX citation / cross-reference |
@@ -46,6 +50,12 @@ Press `C-c q`, then a letter; `?` returns to the workbench. `C-g` cancels. The i
 | `f` / `g` / `s` | Project file / search / version control |
 | `o` / `a` | Visit a local note / draft an AI question locally, without sending it |
 | `r` | Run a saved Python, R or Julia script with an optional local MathLab wrapper |
+
+**Math and SyncTeX.** In LaTeX math mode, choose `frac`, `sqrt`, `int`, `sum`, `lim` or `det`. A selection supplies the first argument. Use `amsmath` for matrices and equation references. RefTeX scans labels when requested. This works with native LaTeX mode and does not install AUCTeX. The optional `LaTeX-mode-hook` path was not tested with AUCTeX installed.
+
+Save and build a trusted local `.tex` master first. Graphical Emacs with PNG support, `synctex` and Poppler’s `pdftoppm` are needed for the one-page preview. Click the rendered text to return to the master, or press `q` in the preview window to close it. Beamer may map a whole frame to its closing line; overlays and included files are not individually addressed. Rebuild after changing dependencies. Use `C-c q p` for the ordinary external viewer.
+
+**Optional Jinling example.** Requires XeLaTeX, Beamer, xeCJK, Noto Serif/Sans CJK SC and a separate Qingfeng Beamer installation. The theme library is not bundled. If it is not on TeX’s search path, set `qf-beamer-directory` in `init-local.el` to the local theme directory containing `beamerthemejinling.sty` and `qfcore.sty`. This is an editing exercise, not a course publishing pipeline.
 
 **Local history.** The default `recentf` setup keeps up to 50 paths in `qingfeng/recentf` under the Emacs user directory (mode `0600`). It excludes remote, temporary and configuration paths, the configured vault and exercise cache. Filenames are not shown on the home screen. Set `(setq qf-recent-enabled nil)` in `init-local.el` before startup to opt out; this does not erase existing records. See the [Chinese guide](qingfeng/README.md) for settings and rollback.
 
@@ -71,7 +81,7 @@ emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (mak
 
 ## 继承与借鉴 / Provenance
 
-1.2 由陈峰维护。以下源码和原文于 2026-12-27 核对。仅三个教学模板取自旧仓；不加载旧包管理器或整套第三方配置。
+1.3 由陈峰维护。以下源码和原文于 2026-12-27 核对。仅三个教学模板取自旧仓；不加载旧包管理器或整套第三方配置。
 
 - [provence2060/.emacs.d · S-EMACS](https://github.com/provence2060/.emacs.d/tree/a45f86bbff5ea703351bfc0891eaa8c695a92e11/snippets/latex-mode), derived from [MatthewZMD/M-EMACS](https://github.com/MatthewZMD/.emacs.d). The three original snippets and GPL license are retained. The keyboard workbench continues the earlier dashboard’s motto.
 - [Steve Purcell, emacs.d](https://github.com/purcell/emacs.d/blob/0d607186baf20afc30ef7e6a9e8f6413f480af8f/init.el#L19): small feature modules, separate local settings and startup timing.
@@ -80,3 +90,6 @@ emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (mak
 
 - 1.2 · Steve Purcell, [init-minibuffer.el](https://github.com/purcell/emacs.d/blob/0d607186baf20afc30ef7e6a9e8f6413f480af8f/lisp/init-minibuffer.el) and [init-recentf.el](https://github.com/purcell/emacs.d/blob/0d607186baf20afc30ef7e6a9e8f6413f480af8f/lisp/init-recentf.el): vertical candidates and local history filtering. Qingfeng uses built-in Fido and Occur, not Vertico or Consult.
 - 1.2 · GNU Emacs 30.2 (local libraries `icomplete`, `recentf`, `replace`, `hl-line`, `quail/PY`, `set-fontset-font` documentation), [Modus Themes by Protesilaos Stavrou](https://protesilaos.com/emacs/modus-themes): built-in navigation, Pinyin, font selection and the two tinted themes. Verified against the installed Emacs libraries on 2026-12-27.
+
+- 1.3 · GNU Emacs 30.2 (`reftex`, `reftex-parse`, `posn-object-x-y`, `posn-object-width-height`, `create-image`), Jérôme Laurens, SyncTeX (`synctex help view` and `synctex help edit`, TeX Live 2026), and Poppler `pdftoppm`: label selection, single-page rendering and conversion from scaled image coordinates to 72-point PDF coordinates. Verified locally 2026-12-27.
+- 1.3 · Qingfeng Beamer, Jinling theme (local reference `beamerthemejinling.sty`, `qfcore.sty` and `examples/demo-jinling.tex`, verified 2026-12-27): 16:9 frame conventions; the exercise uses xeCJK directly with Noto CJK fonts. No theme source is redistributed.
