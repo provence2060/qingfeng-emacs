@@ -1,0 +1,10 @@
+#!/bin/sh
+# Reuse the user's explicitly opened Emacs; no daemon or login service.
+set -eu
+if emacsclient --socket-name=qingfeng --eval 't' >/dev/null 2>&1; then
+    if [ "$#" -eq 0 ]; then
+        exec emacsclient --socket-name=qingfeng --no-wait --create-frame
+    fi
+    exec emacsclient --socket-name=qingfeng --no-wait -- "$@"
+fi
+exec emacs --eval '(progn (require (quote server)) (setq server-name "qingfeng") (server-start))' -- "$@"

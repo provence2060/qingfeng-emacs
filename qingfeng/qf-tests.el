@@ -1,0 +1,122 @@
+;;; qf-tests.el --- Offline regression checks  -*- lexical-binding: t; -*-
+(require 'ert)
+(require 'cl-lib)
+(require 'qf-math)
+(require 'qf-work)
+(require 'qf-home)
+(defvar qf-cache)
+(defvar qf-root)
+
+(ert-deftest qf-legacy-templates ()
+  (dolist (pair qf-templates)
+    (with-temp-buffer
+      (latex-mode)
+      (should (and reftex-mode qf-tex-mode))
+      (insert (car pair))
+      (call-interactively (key-binding (kbd "TAB")))
+      (insert "题面")
+      (call-interactively (key-binding (kbd "C-c q n")))
+      (insert "解答")
+      (should (string-match-p (regexp-quote (concat "\\begin{" (cdr pair) "}")) (buffer-string)))
+      (should (string-match-p "题面\n.*\n\n.*solution.*\n +解答" (buffer-string)))
+      (should-not (string-match-p "\\$[10]" (buffer-string)))
+      (should (eq (key-binding (kbd "C-c q b")) 'qf-build)))))
+
+(ert-deftest qf-ordinary-tab ()
+  (with-temp-buffer
+    (latex-mode) (insert "result") (qf-tab)
+    (should (equal (buffer-string) "result"))))
+
+(ert-deftest qf-rectangular-matrix ()
+  (with-temp-buffer
+    (qf-matrix "1 2；3 4")
+    (should (equal (buffer-string) "\\begin{bmatrix}\n  1 & 2 \\\\\n  3 & 4\n\\end{bmatrix}"))
+    (let ((before (buffer-string)))
+      (should-error (qf-matrix "1 2; 3") :type 'user-error)
+      (should (equal before (buffer-string))))))
+
+(ert-deftest qf-local-draft ()
+  (save-window-excursion
+    (with-temp-buffer
+      (insert "leave out;include")
+      (goto-char 11) (push-mark (point) t t) (goto-char (point-max))
+      (let ((transient-mark-mode t) (mark-active t))
+        (qf-ai-draft "核对")
+        (should (string-match-p "include" (buffer-string)))
+        (should-not (string-match-p "leave out" (buffer-string)))
+        (should-not (or buffer-file-name buffer-auto-save-file-name))
+        (kill-buffer (current-buffer))))))
+
+(ert-deftest qf-lab-modes ()
+  (dolist (spec '(("a.R" . qf-r-mode) ("a.jl" . qf-julia-mode)))
+    (with-temp-buffer
+      (setq buffer-file-name (expand-file-name (car spec) qf-cache))
+      (set-auto-mode)
+      (should (eq major-mode (cdr spec)))
+      (insert "function f(x) # note") (font-lock-ensure)
+      (should (eq (get-text-property 1 'face) 'font-lock-keyword-face))
+      (should-error (qf-run) :type 'user-error))))
+
+(ert-deftest qf-demo-is-private-copy ()
+  (save-window-excursion
+    (with-current-buffer (qf-home)
+      (should (eq (key-binding (kbd "TAB")) #'forward-button))
+      (forward-button 1)
+      (push-button)
+      (should (file-in-directory-p buffer-file-name qf-cache))
+      (should (bound-and-true-p qf-tex-mode))
+      (should (looking-at-p "^$"))
+      (should-not (file-in-directory-p (qf-output-dir buffer-file-name) qf-root))
+      (kill-buffer (current-buffer)))))
+
+(ert-deftest qf-platform-dispatch ()
+  (dolist (system '(darwin gnu/linux))
+    (let ((system-type system))
+      (cl-letf (((symbol-function 'executable-find) #'identity)
+                ((symbol-function 'start-process) (lambda (_name _buf app file) (list app file))))
+        (let ((file (expand-file-name "example.tex" qf-root)))
+          (should (equal (qf-open-external file)
+                         (list (if (eq system 'darwin) "open" "xdg-open") file))))))))
+
+(require 'qf-reading)
+
+(ert-deftest qf-citation-keys ()
+  (dolist (pair '(("\\cite{Higham2002,Smith:20-1.a+b}" . "Smith:20-1.a+b")
+                  ("[@陈2024]" . "陈2024") ("@book{test_1," . "test_1")))
+    (with-temp-buffer
+      (insert (car pair))
+      (backward-char 2)
+      (should (equal (qf-read-key) (cdr pair))))))
+
+(ert-deftest qf-reading-shortcuts ()
+  (let* ((qf-paper-directory (make-temp-file "qf papers " t))
+         (qf-reading-directory (make-temp-file "qf notes " t))
+         (pdf (expand-file-name "陈2024.pdf" qf-paper-directory))
+         (note (expand-file-name "陈2024.md" qf-reading-directory)))
+    (write-region "" nil pdf nil 'silent)
+    (write-region "reading" nil note nil 'silent)
+    (save-window-excursion
+      (with-temp-buffer
+        (latex-mode)
+        (insert "\\cite{陈2024}") (backward-char)
+        (cl-letf (((symbol-function 'qf-open-external) #'identity))
+          (should (equal (call-interactively (key-binding (kbd "C-c q l"))) pdf)))
+        (call-interactively (key-binding (kbd "C-c q k")))
+        (should (file-equal-p buffer-file-name note))
+        (kill-buffer (current-buffer))))))
+
+(ert-deftest qf-reading-boundary ()
+  (let* ((dir (make-temp-file "qf-refs" t))
+         (outside (make-temp-file "qf-outside" nil ".md")))
+    (make-symbolic-link outside (expand-file-name "escape.md" dir))
+    (dolist (key '("" ".." "../paper" "a/b" "x,y" "missing" "escape"))
+      (should-error (qf-reading-file key dir ".md") :type 'user-error))
+    (should-not (file-exists-p (expand-file-name "missing.md" dir)))
+    (should-error (qf-reading-file "ok" "/ssh:example.invalid:/" ".pdf") :type 'user-error)))
+
+(ert-deftest qf-no-private-settings ()
+  (let ((qf-vault nil) (qf-home-links nil))
+    (should-error (qf-note) :type 'user-error)
+    (with-current-buffer (qf-home)
+      (should (string-match-p "Qingfeng Emacs" (buffer-string)))
+      (should (eq (key-binding (kbd "C-c q j")) #'next-error)))))

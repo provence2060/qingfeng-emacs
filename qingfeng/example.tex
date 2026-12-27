@@ -1,0 +1,22 @@
+% 清风 · 本机练习稿，三个教学环境仅为本例定义。
+\documentclass[UTF8,fontset=fandol]{ctexart}
+\usepackage{amsmath,amsthm}
+\newtheorem{liti}{例题}
+\newtheorem{lianxi}{练习}
+\newtheorem{zhenti}{真题}
+\newenvironment{solution}{\begin{proof}[解]}{\end{proof}}
+\begin{document}
+\section*{从一对特征向量开始}
+\begin{liti}[实对称矩阵]
+设 $A=\begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$。
+不展开行列式，能从两行之和看出一个特征值吗？
+\end{liti}
+\begin{solution}
+两行的元素之和都是 $3$，所以 $A(1,1)^T=3(1,1)^T$。
+再取与它正交的方向，直接相乘有 $A(1,-1)^T=(1,-1)^T$。
+两个向量线性无关，故矩阵的两个特征值为 $3$ 和 $1$。
+\end{solution}
+
+% 在下一空行输入 lx 再按 TAB。填完题面后按 C-c q n 跳到解答。
+
+\end{document}

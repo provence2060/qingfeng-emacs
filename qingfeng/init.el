@@ -1,0 +1,63 @@
+;;; init.el --- Qingfeng Emacs 1.1 · 清风 Emacs  -*- lexical-binding: t; -*-
+
+;; Keep the old tree as history. Only load the modules named here.
+(defconst qf-root (file-name-directory (file-truename load-file-name)))
+(add-to-list 'load-path qf-root)
+(setq custom-file (expand-file-name "custom.el" user-emacs-directory)
+      inhibit-startup-screen t
+      use-short-answers t
+      confirm-kill-processes t
+      completion-styles '(basic partial-completion substring flex)
+      read-buffer-completion-ignore-case t
+      read-file-name-completion-ignore-case t)
+(prefer-coding-system 'utf-8)
+(setq-default indent-tabs-mode nil)
+(when (fboundp 'tool-bar-mode) (tool-bar-mode -1))
+(column-number-mode 1)
+(electric-pair-mode 1)
+(when (fboundp 'which-key-mode) (which-key-mode 1))
+(unless (locate-library "markdown-mode")
+  (add-to-list 'auto-mode-alist '("\\.md\\'" . text-mode)))
+(add-hook 'text-mode-hook #'visual-line-mode)
+
+;; Keep editor backups, including those for vault files, off the project tree.
+(defconst qf-cache (expand-file-name "qingfeng/" user-emacs-directory))
+(make-directory qf-cache t)
+(setq backup-directory-alist `(("." . ,qf-cache))
+      auto-save-file-name-transforms `((".*" ,qf-cache t)))
+(require 'qf-platform)
+(autoload 'qf-tex-setup "qf-math")
+(add-hook 'latex-mode-hook #'qf-tex-setup)
+(add-hook 'LaTeX-mode-hook #'qf-tex-setup)
+(autoload 'qf-matrix "qf-math" nil t)
+(autoload 'qf-template "qf-math" nil t)
+(autoload 'qf-build "qf-work" nil t)
+(autoload 'qf-pdf "qf-work" nil t)
+(autoload 'qf-run "qf-work" nil t)
+(autoload 'qf-paper "qf-reading" nil t)
+(autoload 'qf-reading-note "qf-reading" nil t)
+(autoload 'qf-note "qf-work" nil t)
+(autoload 'qf-ai-draft "qf-work" nil t)
+(autoload 'qf-home "qf-home" nil t)
+(autoload 'qf-demo "qf-home" nil t)
+(autoload 'qf-r-mode "qf-code" nil t)
+(autoload 'qf-julia-mode "qf-code" nil t)
+;; Keep dedicated modes ahead of the minimal offline fallbacks.
+(add-to-list 'auto-mode-alist '("\\.[Rr]\\'" . qf-r-mode) t)
+(add-to-list 'auto-mode-alist '("\\.jl\\'" . qf-julia-mode) t)
+
+(defvar qf-map)
+(define-prefix-command 'qf-map)
+(keymap-global-set "C-c q" 'qf-map)
+(dolist (binding '(("?" . qf-home) ("d" . qf-home) ("e" . qf-demo) ("m" . qf-matrix)
+                   ("t" . qf-template) ("b" . qf-build) ("p" . qf-pdf)
+                   ("r" . qf-run) ("o" . qf-note) ("a" . qf-ai-draft)
+                   ("f" . project-find-file) ("g" . project-find-regexp)
+                   ("s" . vc-dir) ("i" . reftex-citation)
+                   ("v" . reftex-view-crossref) ("j" . next-error)
+                   ("l" . qf-paper) ("k" . qf-reading-note)))
+  (keymap-set qf-map (car binding) (cdr binding)))
+(setq initial-buffer-choice #'qf-home)
+(load custom-file 'noerror 'nomessage)
+(load (expand-file-name "init-local.el" user-emacs-directory) 'noerror 'nomessage)
+(provide 'qingfeng)

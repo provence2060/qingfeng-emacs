@@ -1,0 +1,12 @@
+*~
+.\#*
+\#*\#
+*.elc
+*.eln
+*.pdf
+*.log
+*.aux
+*.synctex.gz
+init-local.el
+custom.el
+.DS_Store
