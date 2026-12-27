@@ -1,10 +1,12 @@
 # Qingfeng Emacs · 清风 Emacs
 
-**1.3 · 陈峰 / Feng Chen** · GNU Emacs 30 · [中文操作指南](qingfeng/README.md) · [GPL-3.0](LICENSE)
+**1.4 · 陈峰 / Feng Chen** · GNU Emacs 30 · [中文操作指南](qingfeng/README.md) · [GPL-3.0](LICENSE)
 
 从一道线性代数例题开始：按 `C-c q e` 打开讲义副本，输入 `lx` 后按 `TAB` 写练习，`C-c q n` 转到解答。保存后按 `C-c q b` 编译，`C-c q p` 看 PDF。预览留在用户缓存，不写入源码目录。
 
 A keyboard-first setup for mathematics teaching, numerical experiments and research writing. Uses built-in Emacs libraries. No package bootstrap, telemetry or AI requests at startup. Tested on Ubuntu with GNU Emacs 30.2; macOS support is not hardware-tested.
+
+**1.4 — 从书目到证明。** 按 `C-c q P` 新建《残差与误差》论文练习稿和独立书目，`C-c q I` 按作者、题名、年份或键查文献，`C-c q T` 写定理与证明，`C-c q X` 分类引用。试用只需示例书目，无需个人论文库。
 
 **1.3 — 数学写作与同步预览。** 在数学环境中按 `C-c q =` 输入公式，`C-c q x` 选择编号公式标签。编译成功后，按 `C-c q y` 在 Emacs 内查看对应的 PDF 页面，点正文返回主稿。`C-c q B`（大写 B）创建金陵练习稿，需要另备清风 Beamer 主题。
 
@@ -45,11 +47,15 @@ Press `C-c q`, then a letter; `?` returns to the workbench. `C-g` cancels. The i
 | `y` / `B` | Preview the matching PDF page / create a 16:9 Jinling exercise (optional theme) |
 | `m` | Turn `2 1; 1 2` into a LaTeX `bmatrix` |
 | `b` / `j` / `p` | Build a saved `.tex` master / next diagnostic / open preview |
+| `P` / `I` | New paper exercise with a bibliography / search one local BibTeX file |
+| `T` / `X` | Insert a statement or proof / reference a statement or equation by type |
 | `i` / `v` | RefTeX citation / cross-reference |
 | `l` / `k` | At a citation key, open a paper / reading note |
 | `f` / `g` / `s` | Project file / search / version control |
 | `o` / `a` | Visit a local note / draft an AI question locally, without sending it |
 | `r` | Run a saved Python, R or Julia script with an optional local MathLab wrapper |
+
+**Research writing.** `P` copies [paper.tex](qingfeng/paper.tex) and [references.bib](qingfeng/references.bib) into a new cache directory. With `I`, choose the saved `.bib`, filter by author, year, title or key, then cite, visit the entry, or open an existing local paper or note. `C-u C-c q I` switches files. No background indexing, downloads or bibliography edits. This is a picker for entries recognized by Emacs, not a validator. The sample uses classic BibTeX and `amsthm`. In your own document, define the environments and bibliography first. `T` can wrap selected text; `X` inserts `\ref` or `\eqref` according to the RefTeX label type.
 
 **Math and SyncTeX.** In LaTeX math mode, choose `frac`, `sqrt`, `int`, `sum`, `lim` or `det`. A selection supplies the first argument. Use `amsmath` for matrices and equation references. RefTeX scans labels when requested. This works with native LaTeX mode and does not install AUCTeX. The optional `LaTeX-mode-hook` path was not tested with AUCTeX installed.
 
@@ -81,7 +87,7 @@ emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (mak
 
 ## 继承与借鉴 / Provenance
 
-1.3 由陈峰维护。以下源码和原文于 2026-12-27 核对。仅三个教学模板取自旧仓；不加载旧包管理器或整套第三方配置。
+1.4 由陈峰维护。以下源码和原文于 2026-12-27 核对。仅三个教学模板取自旧仓；不加载旧包管理器或整套第三方配置。
 
 - [provence2060/.emacs.d · S-EMACS](https://github.com/provence2060/.emacs.d/tree/a45f86bbff5ea703351bfc0891eaa8c695a92e11/snippets/latex-mode), derived from [MatthewZMD/M-EMACS](https://github.com/MatthewZMD/.emacs.d). The three original snippets and GPL license are retained. The keyboard workbench continues the earlier dashboard’s motto.
 - [Steve Purcell, emacs.d](https://github.com/purcell/emacs.d/blob/0d607186baf20afc30ef7e6a9e8f6413f480af8f/init.el#L19): small feature modules, separate local settings and startup timing.
@@ -93,3 +99,6 @@ emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (mak
 
 - 1.3 · GNU Emacs 30.2 (`reftex`, `reftex-parse`, `posn-object-x-y`, `posn-object-width-height`, `create-image`), Jérôme Laurens, SyncTeX (`synctex help view` and `synctex help edit`, TeX Live 2026), and Poppler `pdftoppm`: label selection, single-page rendering and conversion from scaled image coordinates to 72-point PDF coordinates. Verified locally 2026-12-27.
 - 1.3 · Qingfeng Beamer, Jinling theme (local reference `beamerthemejinling.sty`, `qfcore.sty` and `examples/demo-jinling.tex`, verified 2026-12-27): 16:9 frame conventions; the exercise uses xeCJK directly with Noto CJK fonts. No theme source is redistributed.
+
+- 1.4 · N. J. Higham, *Managing BibTeX Files with Emacs* and *dot-emacs* (links above, design references retained from 1.3): typed labels and moving from a citation to reading material. The single-file picker and exercise are local implementations.
+- 1.4 · GNU Emacs 30.2, `textmodes/bibtex.el` (`bibtex-map-entries`, `bibtex-parse-entry`, `bibtex-search-entry`) and RefTeX; American Mathematical Society, `amsthm.sty` v2.20.6; BibTeX `plain.bst` (TeX Live 2026). Local source checks and exercise builds, 2026-12-27: entry fields, label types, proof environments and numbered references. An unterminated last entry stalled iteration on Emacs 30.2; only the temporary parsing copy receives a final newline.

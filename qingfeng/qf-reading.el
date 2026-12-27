@@ -22,10 +22,15 @@
                (qf-key-at-point))))
     (or key (read-string "引用键："))))
 
+(defun qf-check-key (key)
+  "Accept one citation key suitable for a local filename and a LaTeX citation."
+  (unless (and (stringp key) (string-match-p "\\`[[:alnum:]_][[:alnum:]_.:+-]*\\'" key))
+    (user-error "请选择一个引用键，例如 Higham2002"))
+  key)
+
 (defun qf-reading-file (key directory suffix)
   "Resolve a single existing local file, rejecting symlinks outside DIRECTORY."
-  (unless (string-match-p "\\`[[:alnum:]_][[:alnum:]_.:+-]*\\'" key)
-    (user-error "请选择一个引用键，例如 Higham2002"))
+  (qf-check-key key)
   (let ((dir (or directory (read-directory-name (format "选择 %s 所在目录：" suffix) nil nil t))))
     (unless (and (file-name-absolute-p dir) (not (file-remote-p dir)) (file-directory-p dir))
       (user-error "请选择本机目录"))

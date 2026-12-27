@@ -1,4 +1,4 @@
-;;; init.el --- Qingfeng Emacs 1.3 · 清风 Emacs  -*- lexical-binding: t; -*-
+;;; init.el --- Qingfeng Emacs 1.4 · 清风 Emacs  -*- lexical-binding: t; -*-
 
 ;; Keep the old tree as history. Only load the modules named here.
 (defconst qf-root (file-name-directory (file-truename load-file-name)))
@@ -31,6 +31,10 @@
 (add-hook 'latex-mode-hook #'qf-tex-setup)
 (add-hook 'LaTeX-mode-hook #'qf-tex-setup)
 (autoload 'qf-formula "qf-math" nil t)
+(autoload 'qf-bib "qf-bib" nil t)
+(autoload 'qf-statement "qf-math" nil t)
+(autoload 'qf-reference "qf-math" nil t)
+(autoload 'qf-paper-demo "qf-home" nil t)
 (autoload 'qf-eqref "qf-math" nil t)
 (autoload 'qf-sync-view "qf-sync" nil t)
 (autoload 'qf-jinling "qf-home" nil t)
@@ -66,6 +70,7 @@
 (keymap-global-set "C-c q" 'qf-map)
 (dolist (binding '(("?" . qf-home) ("d" . qf-home) ("e" . qf-demo) ("m" . qf-matrix)
                    ("=" . qf-formula) ("x" . qf-eqref) ("y" . qf-sync-view) ("B" . qf-jinling)
+                   ("I" . qf-bib) ("T" . qf-statement) ("X" . qf-reference) ("P" . qf-paper-demo)
                    ("h" . qf-resume-demo) ("u" . qf-recent-files) ("w" . switch-to-buffer)
                    ("/" . qf-search-lines) ("c" . qf-toggle-theme)
                    ("t" . qf-template) ("b" . qf-build) ("p" . qf-pdf)

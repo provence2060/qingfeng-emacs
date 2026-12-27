@@ -94,19 +94,71 @@
         (when (use-region-p) (delete-region (region-beginning) (region-end)))
         (insert (apply #'format (cadr spec) args))))))
 
-(defun qf-eqref ()
-  "Choose an equation with RefTeX and insert an amsmath reference."
-  (interactive)
-  (unless (bound-and-true-p reftex-mode) (user-error "请在 LaTeX 稿件中引用公式"))
+(defconst qf-statement-types
+  '(("theorem 定理" "theorem" "thm." "h")
+    ("lemma 引理" "lemma" "lem." "l")
+    ("definition 定义" "definition" "def." "d")))
+
+(defun qf-statement (choice)
+  "Wrap a selection or start an empty statement, optionally followed by a proof."
+  (interactive (list (completing-read "论文环境：" (append (mapcar #'car qf-statement-types)
+                                                        '("proof 证明" "both 定理与证明")) nil t)))
+  (let* ((both (equal choice "both 定理与证明"))
+         (spec (if both (car qf-statement-types) (assoc choice qf-statement-types)))
+         (env (or (cadr spec) (and (equal choice "proof 证明") "proof")
+                  (user-error "请选择论文环境")))
+         (label (when spec (string-trim (read-string "标签：" (nth 2 spec)))))
+         (body (when (use-region-p) (buffer-substring (region-beginning) (region-end))))
+         target)
+    (when label
+      (when (or (equal label (nth 2 spec))
+                (not (string-match-p "\\`[[:alnum:]_][[:alnum:]_.:+-]*\\'" label)))
+        (user-error "请填写完整标签，例如 thm.residual"))
+      (save-excursion
+        (save-restriction
+          (widen) (goto-char (point-min))
+          (when (search-forward (concat "\\label{" label "}") nil t)
+            (user-error "本稿已有标签 %s" label)))))
+    (atomic-change-group
+      (when body (delete-region (region-beginning) (region-end)))
+      (insert "\\begin{" env "}")
+      (when label (insert "\\label{" label "}"))
+      (insert "\n" (or body ""))
+      (setq target (point))
+      (unless (and body (bolp)) (insert "\n"))
+      (insert "\\end{" env "}")
+      (when both
+        (insert "\n\\begin{proof}\n")
+        (when body (setq target (point)))
+        (insert "\n\\end{proof}"))
+      (goto-char target))))
+
+(defun qf-insert-reference (type)
+  "Insert a reference selected from RefTeX labels of TYPE."
+  (unless (bound-and-true-p reftex-mode) (user-error "请在 LaTeX 稿件中引用标签"))
   (reftex-access-scan-info t)
   (let (labels)
     (dolist (entry (symbol-value reftex-docstruct-symbol))
-      (when (and (stringp (car-safe entry)) (equal (cadr entry) "e"))
+      (when (and (stringp (car-safe entry)) (equal (cadr entry) type))
         (push (car entry) labels)))
-    (unless labels (user-error "请先在编号公式中添加 \\label{...}"))
+    (unless labels (user-error "请先在对应编号环境中添加 \\label{...}"))
     (setq labels (nreverse labels))
-    (let ((label (completing-read "公式标签：" labels nil t nil nil (car labels))))
-      (when (member label labels) (insert "\\eqref{" label "}")))))
+    (let ((label (completing-read "选择标签：" labels nil t nil nil (car labels))))
+      (when (member label labels)
+        (insert (if (equal type "e") "\\eqref{" "\\ref{") label "}")))))
+
+(defun qf-eqref ()
+  "Choose an equation with RefTeX and insert an amsmath reference."
+  (interactive)
+  (qf-insert-reference "e"))
+
+(defun qf-reference ()
+  "Choose a typed statement or equation label."
+  (interactive)
+  (let* ((types (append (mapcar (lambda (s) (cons (car s) (nth 3 s))) qf-statement-types)
+                        '(("equation 公式" . "e"))))
+         (choice (completing-read "引用类型：" types nil t)))
+    (qf-insert-reference (or (cdr (assoc choice types)) (user-error "请选择引用类型")))))
 
 (defun qf-tex-setup ()
   ;; Higham's type-specific labels; keep ordinary environments and eqref.

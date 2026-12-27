@@ -11,7 +11,7 @@
   "Navigate the workbench without a mouse."
   (keymap-local-set "TAB" #'forward-button)
   (keymap-local-set "<backtab>" #'backward-button)
-  (setq-local mode-line-format '("  清风  1.3   ·   TAB 选择   RET 打开   C-g 取消")))
+  (setq-local mode-line-format '("  清风  1.4   ·   TAB 选择   RET 打开   C-g 取消")))
 
 (defun qf-demo ()
   "Open a new editable copy, never edit the shipped example."
@@ -24,29 +24,46 @@
   (qf-example-copy "jinling.tex" "金陵-")
   (message "金陵练习稿：保存后 C-c q b 编译，C-c q y 同步预览"))
 
+(defun qf-paper-demo ()
+  "Create a private two-file paper exercise in its own directory."
+  (interactive)
+  (let ((dir (make-temp-file (expand-file-name "论文-" qf-cache) t)))
+    (dolist (name '("paper.tex" "references.bib"))
+      (copy-file (expand-file-name name qf-root) (expand-file-name name dir)))
+    (qf-open-example (expand-file-name "paper.tex" dir))
+    (message "论文练习稿：C-c q I 查同目录书目，C-c q T 写定理，C-c q X 引用")))
+
+(defun qf-open-example (file)
+  (find-file file)
+  (goto-char (point-min))
+  (search-forward "% 在下一空行")
+  (forward-line 1))
+
 (defun qf-example-copy (template prefix)
   (let ((file (make-temp-file (expand-file-name prefix qf-cache) nil ".tex")))
     (with-temp-buffer
       (insert-file-contents (expand-file-name template qf-root))
       (write-region (point-min) (point-max) file nil 'silent))
-    (find-file file)
-    (goto-char (point-min))
-    (search-forward "% 在下一空行")
-    (forward-line 1)))
+    (qf-open-example file)))
 
 (defun qf-draft-p (file)
-  (and (not (file-symlink-p file)) (file-regular-p file) (file-readable-p file)))
+  (and (not (file-symlink-p file))
+       (not (file-symlink-p (directory-file-name (file-name-directory file))))
+       (file-regular-p file) (file-readable-p file)))
 
 (defun qf-resume-demo ()
   "Visit a saved exercise copy, newest first, without creating a file."
   (interactive)
-  (let* ((files (seq-filter #'qf-draft-p
-                            (directory-files qf-cache t "\\`\\(?:特征值\\|金陵\\)-[[:alnum:]]+\\.tex\\'")))
+  (let* ((papers (mapcar (lambda (dir) (expand-file-name "paper.tex" dir))
+                         (directory-files qf-cache t "\\`论文-[[:alnum:]]+\\'")))
+         (files (seq-filter #'qf-draft-p
+                            (append papers
+                                    (directory-files qf-cache t "\\`\\(?:特征值\\|金陵\\)-[[:alnum:]]+\\.tex\\'"))))
          (choices (mapcar
                    (lambda (file)
                      (let ((mtime (file-attribute-modification-time (file-attributes file))))
                        (cons (concat (format-time-string "%Y-%m-%d %H:%M  " mtime)
-                                     (file-name-nondirectory file)) file)))
+                                     (file-relative-name file qf-cache)) file)))
                    (sort files #'file-newer-than-file-p))))
     (unless choices (user-error "没有已保存的练习稿，按 C-c q e 新建"))
     (let* ((label (completing-read "找回练习稿：" choices nil t nil nil (caar choices)))
@@ -86,7 +103,7 @@
       (let ((inhibit-read-only t))
         (erase-buffer)
         (insert (propertize "\n  清风数学工作台" 'face '(:inherit font-lock-function-name-face :height 1.3 :weight bold))
-                (propertize "    Qingfeng Emacs  /  1.3\n" 'face 'shadow)
+                (propertize "    Qingfeng Emacs  /  1.4\n" 'face 'shadow)
                 (propertize "   Close the world. Open the nExt.\n\n" 'face 'shadow)
                 "   按 C-c q 后接下列单键，或点击链接。\n\n   ")
         (qf-home-action "e" "新建例题副本") (insert "     ")
@@ -102,6 +119,7 @@
         (qf-home-row "b 编译主稿" "j 下一处错误" "p 预览 PDF" "? 回工作台")
         (insert "   C-x C-= 放大      C-x C-- 缩小      C-x C-0 还原\n"
                 (propertize "\n   研究与项目\n" 'face 'bold))
+        (qf-home-row "I 查书目" "T 定理与证明" "X 分类引用" "P 论文练习")
         (qf-home-row "i 插入引用" "v 查看出处" "l 打开论文" "k 阅读笔记")
         (qf-home-row "f 找文件" "g 搜项目" "s 版本状态" "r 运行脚本")
         (qf-home-row "o 本地笔记" "a 提问草稿（仅本地，不发送）")

@@ -1,0 +1,35 @@
+% Qingfeng Emacs · 论文练习稿。与 references.bib 一起使用。
+\documentclass[UTF8,fontset=fandol]{ctexart}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\renewcommand{\proofname}{证明}
+\begin{document}
+\section*{残差与误差}
+设 $A\in\mathbb{R}^{n\times n}$ 可逆，$Ax=b$，$\hat x$ 是近似解。
+关于数值计算中的误差分析，参见文献~\cite{Higham2002}。
+\begin{definition}\label{def.residual}
+称 $r=b-A\hat x$ 为近似解 $\hat x$ 的残差。
+\end{definition}
+\begin{lemma}\label{lem.identity}
+由定义~\ref{def.residual} 中的等式和 $b=Ax$ 可得
+\begin{equation}\label{eq.error}
+  x-\hat x=A^{-1}r.
+\end{equation}
+\end{lemma}
+\begin{theorem}\label{thm.bound}
+对于向量范数及其诱导的矩阵范数，有
+$\lVert x-\hat x\rVert\leq\lVert A^{-1}\rVert\,\lVert r\rVert$。
+\end{theorem}
+\begin{proof}
+对引理~\ref{lem.identity} 中的式~\eqref{eq.error} 两边取范数，再用诱导范数的定义即可。
+\end{proof}
+由定理~\ref{thm.bound} 可知，估计误差时还应考虑逆矩阵的范数。
+
+% 在下一空行试用 C-c q I、C-c q T 或 C-c q X。
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
