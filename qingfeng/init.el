@@ -1,4 +1,4 @@
-;;; init.el --- Qingfeng Emacs 1.1 · 清风 Emacs  -*- lexical-binding: t; -*-
+;;; init.el --- Qingfeng Emacs 1.2 · 清风 Emacs  -*- lexical-binding: t; -*-
 
 ;; Keep the old tree as history. Only load the modules named here.
 (defconst qf-root (file-name-directory (file-truename load-file-name)))
@@ -26,6 +26,7 @@
 (setq backup-directory-alist `(("." . ,qf-cache))
       auto-save-file-name-transforms `((".*" ,qf-cache t)))
 (require 'qf-platform)
+(require 'qf-ui)
 (autoload 'qf-tex-setup "qf-math")
 (add-hook 'latex-mode-hook #'qf-tex-setup)
 (add-hook 'LaTeX-mode-hook #'qf-tex-setup)
@@ -39,6 +40,7 @@
 (autoload 'qf-note "qf-work" nil t)
 (autoload 'qf-ai-draft "qf-work" nil t)
 (autoload 'qf-home "qf-home" nil t)
+(autoload 'qf-resume-demo "qf-home" nil t)
 (autoload 'qf-demo "qf-home" nil t)
 (autoload 'qf-r-mode "qf-code" nil t)
 (autoload 'qf-julia-mode "qf-code" nil t)
@@ -46,16 +48,27 @@
 (add-to-list 'auto-mode-alist '("\\.[Rr]\\'" . qf-r-mode) t)
 (add-to-list 'auto-mode-alist '("\\.jl\\'" . qf-julia-mode) t)
 
+(defun qf-toggle-pinyin ()
+  "Toggle built-in Pinyin with ASCII punctuation in the current buffer."
+  (interactive)
+  (if (equal current-input-method "chinese-py")
+      (progn (deactivate-input-method)
+             (message "Emacs 拼音已关闭，可输入公式和教学缩写"))
+    (activate-input-method "chinese-py")
+    (message "中文拼音 · 半角标点，按 C-c q z 关闭")))
+
 (defvar qf-map)
 (define-prefix-command 'qf-map)
 (keymap-global-set "C-c q" 'qf-map)
 (dolist (binding '(("?" . qf-home) ("d" . qf-home) ("e" . qf-demo) ("m" . qf-matrix)
+                   ("h" . qf-resume-demo) ("u" . qf-recent-files) ("w" . switch-to-buffer)
+                   ("/" . qf-search-lines) ("c" . qf-toggle-theme)
                    ("t" . qf-template) ("b" . qf-build) ("p" . qf-pdf)
                    ("r" . qf-run) ("o" . qf-note) ("a" . qf-ai-draft)
                    ("f" . project-find-file) ("g" . project-find-regexp)
                    ("s" . vc-dir) ("i" . reftex-citation)
                    ("v" . reftex-view-crossref) ("j" . next-error)
-                   ("l" . qf-paper) ("k" . qf-reading-note)))
+                   ("z" . qf-toggle-pinyin) ("l" . qf-paper) ("k" . qf-reading-note)))
   (keymap-set qf-map (car binding) (cdr binding)))
 (setq initial-buffer-choice #'qf-home)
 (load custom-file 'noerror 'nomessage)

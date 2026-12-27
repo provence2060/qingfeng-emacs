@@ -1,6 +1,6 @@
 # Qingfeng Emacs · 清风 Emacs · 第一次用，从一道例题开始
 
-这是 [Qingfeng Emacs 1.1](../README.md) 的操作指南。使用 Emacs 30 自带的功能；启动时不下载包、不联系 AI。
+这是 [Qingfeng Emacs 1.2](../README.md) 的操作指南。使用 Emacs 30 自带的功能；启动时不下载包、不联系 AI。
 
 ## 五分钟试用
 
@@ -10,6 +10,33 @@
 4. 在数学环境内按 `C-c q m`，输入 `2 1; 1 2`，得到 `bmatrix`。也能选中规则的数字表格后按同样的键。空格分列，换行或分号分行；含空格的复杂表达式请直接编辑 LaTeX。使用 `amsmath`。
 5. 需要作为正式稿时，先用 `C-x C-w` 另存到自己的项目。练习稿在用户缓存中，预览 PDF 和辅助文件在 `~/.emacs.d/qingfeng/tex/`，不是发布件。主稿改名后需重新编译。学校或教学项目有专用流程时，按项目流程发布。
 
+## 从上次停笔处继续
+
+- **练习稿**：`C-c q h`，按修改时间从新到旧选择 `特征值-*.tex`。只查用户缓存顶层的普通文件，不加载备份或符号链接。`C-c q e` 始终新建副本。这里找不到未保存或已删除的内容；正式稿请及时另存。
+- **正式稿**：`C-c q u` 打开最近文件，`C-c q w` 切换已打开的缓冲区。输入文件名的一部分缩小列表，上下选择、回车打开、`C-g` 取消。若输入法正在接收拼音，先关闭再输入英文文件名。
+- **搜索**：在稿件中按 `C-c q /`，输入“特征值”并回车，在结果行按回车跳回原文。支持 Emacs 正则表达式。若从首页点击“查找匹配行”，先选已打开的稿件。`C-s` 可随输入即时查找；`C-c q g` 查整个项目。
+- **显示**：`C-c q c` 切换本次会话的明暗主题。个人主题已启用时不自动覆盖。文本和程序缓冲区高亮当前行，状态栏显示行、列和位置。
+
+### 私人设置
+
+按需要从下面选取一行放进 `~/.emacs.d/init-local.el`，下次新开进程生效：
+
+```elisp
+(setq qf-theme 'modus-vivendi-tinted)  ; 默认暗色；明色为 modus-operandi-tinted，nil 不指定主题
+(setq qf-vertical-completion nil)       ; 不主动启用 Fido 竖排补全
+(setq qf-recent-enabled nil)            ; 不主动记录最近文件
+```
+
+默认最近文件列表只在主动调用时显示，最多保存 50 条路径到用户目录下的 `qingfeng/recentf`，权限 `0600`。过滤远端、临时目录、用户 Emacs 配置目录、清风缓存、`qf-vault` 和常见敏感文件名。路径过滤不是加密；其他普通文件名仍会落盘。若已自行启用 `recentf-mode`，沿用原设置。关闭记录不会清除旧列表；需要时用 `M-x recentf-edit-list` 审阅移除，再用 `M-x recentf-save-list` 保存。首页仍会显示自行配置的 `qf-home-links` 标题；投影前可在本机设置为 `nil`。
+
+## 中文输入和课堂缩放
+
+在稿件中按 `C-c q z`，输入 `zhong`，按数字 `1` 选“中”。标点保持半角。再按 `C-c q z` 关闭拼音，即可敲公式或单独一行输入 `lx` 加 Tab。这个开关只影响当前缓冲区，不切换系统输入法。原生 `Ctrl+\` 仍可用。
+
+投影时按 `C-x C-=` 放大，`C-x C--` 缩小，`C-x C-0` 恢复。只改变当前缓冲区的显示，不改源稿和 PDF 字号。
+
+图形界面优先用 `Noto Sans Mono CJK SC` 显示汉字及全角标点，按默认英文字宽的两倍校准。缩放时可能有像素取整差异。未安装该字体时保留系统字形。若希望始终使用系统设置，在 `~/.emacs.d/init-local.el` 中写 `(setq qf-cjk-font nil)` 后重启。
+
 ## 常用键
 
 在 `C-c q` 后稍等看提示。`C-g` 取消；`C-h k` 后按快捷键看帮助。
@@ -17,6 +44,8 @@
 | 末键 | 用途 |
 | --- | --- |
 | `?` / `d` / `e` | 工作台 / 同一工作台 / 新的例题副本 |
+| `h` / `u` / `w` | 练习稿 / 最近文件 / 切换缓冲区 |
+| `/` / `c` / `z` | 匹配行 / 明暗切换 / 拼音开关 |
 | `t` / `n` / `m` | 选旧教学模板 / 跳至刚插入的解答 / 填矩阵 |
 | `b` / `p` | 已保存的 `.tex` 主稿用 `latexmk -xelatex` 构建 / 打开预览 |
 | `i` / `v` | RefTeX 插入引用 / 查看光标所在交叉引用；需文档自身的标签、文献库。`C-c (` 插入标签，`C-c )` 插入引用。 |
@@ -32,7 +61,7 @@
 ## 启动和维护
 
 - 普通入口 `emacs`。想重复打开文件快一些，先从终端运行 `qemacs`，保留窗口，再从另一终端运行 `qemacs 文件名`。它只在首次主动启动时开名为 `qingfeng` 的本地 Emacs server。关闭该进程后停止，没有后台开机服务。独立的普通 `emacs` 窗口不参与复用。
-- 旧版基准见[上游提交](https://github.com/provence2060/.emacs.d/commit/a45f86bbff5ea703351bfc0891eaa8c695a92e11)。新入口只按需加载 `qf-*.el`，从 `../snippets/latex-mode/` 直接读 `liti`、`lianxi`、`zhenti` 三个文本，不执行旧 Lisp。主题语来自 2022 年 `init-dashboard.el`。请保留整个目录关系。
+- 旧版基准见[上游提交](https://github.com/provence2060/.emacs.d/commit/a45f86bbff5ea703351bfc0891eaa8c695a92e11)。启动加载平台和界面模块，写作、文献、计算模块按需加载，从 `../snippets/latex-mode/` 直接读 `liti`、`lianxi`、`zhenti` 三个文本，不执行旧 Lisp。主题语来自 2022 年 `init-dashboard.el`。请保留整个目录关系。
 - macOS：预设 MacTeX 和 Homebrew 常用路径，使用 `open`。Mac 还需本机 Emacs、TeX 与独立可用的计算入口，不能复制 Linux 二进制。尚未在 Mac 实机测试。
 - 私有调整放 `~/.emacs.d/init-local.el`，例如 `(setq qf-vault (expand-file-name "~/Notes/"))`。`qf-lab` 可改为同接口的本机可执行文件。不要把密钥写入配置。`M-x customize` 的修改另存 `custom.el`。
 - 回退：临时用 `emacs -Q`。长期停用先 `ls -l ~/.emacs.d/init.el ~/.local/bin/qemacs`，确认它们是指向本目录的链接，分别改名为未占用的 `init.el.disabled` 和 `qemacs.disabled`，再重开。不要删除 `.emacs.d`、仓库或原始下载。恢复时把链接名改回即可。
