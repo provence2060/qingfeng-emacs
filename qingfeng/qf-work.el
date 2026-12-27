@@ -24,15 +24,19 @@
     (when (yes-or-no-p (format "只运行可信源文件。执行 %s？" command))
       (compilation-start command))))
 
+(defconst qf-lab-languages
+  '(("py" "Python" "core" "python" "-B")
+    ("r" "R" "stats-r" "Rscript" "--vanilla")
+    ("jl" "Julia" "julia")))
+
+(defun qf-lab-language (file)
+  (or (assoc (downcase (or (file-name-extension file) "")) qf-lab-languages)
+      (user-error "请打开 .py、.R 或 .jl 文件")))
+
 (defun qf-run ()
   "Run the saved file in its own MathLab environment."
   (interactive)
-  (let* ((file (qf-source))
-         (args (pcase (downcase (or (file-name-extension file) ""))
-                 ("py" '("core" "python" "-B"))
-                 ("r" '("stats-r" "Rscript" "--vanilla"))
-                 ("jl" '("julia"))
-                 (_ (user-error "请打开 .py、.R 或 .jl 文件")))))
+  (let* ((file (qf-source)) (args (cddr (qf-lab-language file))))
     (qf-command file (append (list qf-lab) args (list file)))))
 
 (defun qf-output-dir (file)

@@ -1,4 +1,4 @@
-;;; init.el --- Qingfeng Emacs 1.4 · 清风 Emacs  -*- lexical-binding: t; -*-
+;;; init.el --- Qingfeng Emacs 1.5 · 清风 Emacs  -*- lexical-binding: t; -*-
 
 ;; Keep the old tree as history. Only load the modules named here.
 (defconst qf-root (file-name-directory (file-truename load-file-name)))
@@ -42,6 +42,11 @@
 (autoload 'qf-template "qf-math" nil t)
 (autoload 'qf-build "qf-work" nil t)
 (autoload 'qf-pdf "qf-work" nil t)
+(autoload 'qf-lab-demo "qf-home" nil t)
+(autoload 'qf-lab-run "qf-lab" nil t)
+(autoload 'qf-lab-console "qf-lab" nil t)
+(autoload 'qf-lab-stop "qf-lab" nil t)
+(autoload 'qf-lab-copy-matrix "qf-lab" nil t)
 (autoload 'qf-run "qf-work" nil t)
 (autoload 'qf-paper "qf-reading" nil t)
 (autoload 'qf-reading-note "qf-reading" nil t)
@@ -74,6 +79,8 @@
                    ("h" . qf-resume-demo) ("u" . qf-recent-files) ("w" . switch-to-buffer)
                    ("/" . qf-search-lines) ("c" . qf-toggle-theme)
                    ("t" . qf-template) ("b" . qf-build) ("p" . qf-pdf)
+                   ("E" . qf-lab-demo) ("R" . qf-lab-run) ("C" . qf-lab-console)
+                   ("K" . qf-lab-stop) ("L" . qf-lab-copy-matrix)
                    ("r" . qf-run) ("o" . qf-note) ("a" . qf-ai-draft)
                    ("f" . project-find-file) ("g" . project-find-regexp)
                    ("s" . vc-dir) ("i" . reftex-citation)

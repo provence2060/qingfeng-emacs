@@ -1,0 +1,126 @@
+;;; qf-lab-integration.el --- Opt-in MathLab tests  -*- lexical-binding: t; -*-
+
+;; Run only in a fresh batch Emacs, with the local MathLab launcher installed.
+(require 'ert)
+(require 'cl-lib)
+(require 'qf-lab)
+(defvar qf-cache)
+
+(defun qf-test-key (key)
+  (call-interactively (key-binding (kbd (concat "C-c q " key)))))
+
+(defun qf-test-wait (condition)
+  (let ((deadline (+ (float-time) 45)))
+    (while (and (not (funcall condition)) (< (float-time) deadline))
+      (accept-process-output nil 0.05))
+    (should (funcall condition))))
+
+(defun qf-test-result (console start)
+  "Read only the response following START, not earlier calculations."
+  (with-current-buffer console
+    (qf-test-wait (lambda () (not qf-lab-busy)))
+    (should (comint-check-proc console))
+    (buffer-substring-no-properties start (point-max))))
+
+(defun qf-test-submit (code)
+  "Append CODE to the unsaved exercise and submit only that selection."
+  (goto-char (point-max))
+  (insert "\nnot_selected\n")
+  (push-mark (point) t t)
+  (insert code)
+  (let ((transient-mark-mode t) (mark-active t)) (qf-test-key "R"))
+  (deactivate-mark))
+
+(defun qf-test-digest (file)
+  (with-temp-buffer
+    (insert-file-contents-literally file)
+    (secure-hash 'sha256 (current-buffer))))
+
+(defun qf-test-solve (name fail check fresh pause quit)
+  (unless noninteractive (user-error "请在隔离的批处理进程中运行"))
+  (let* ((qf-cache (file-name-as-directory (make-temp-file "qf-lab-" t)))
+         (default-directory qf-cache)
+         (interprogram-cut-function nil) (interprogram-paste-function nil)
+         (kill-ring nil) (kill-ring-yank-pointer nil))
+    (cl-letf (((symbol-function 'yes-or-no-p)
+               (lambda (prompt &rest _)
+                 (or (string-search qf-cache prompt) (string-prefix-p "结束 *清风" prompt)
+                     (ert-fail prompt)))))
+      (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) name)))
+        (qf-test-key "E"))
+      (let* ((source (current-buffer)) (file buffer-file-name) (before (qf-test-digest file))
+             (console (progn (qf-test-key "R") qf-lab-buffer))
+             (proc (get-buffer-process console)) start output pid)
+        (should-error (qf-test-key "R") :type 'user-error)
+        (qf-test-result console 1)
+        (goto-char (point-max)) (forward-line -1)
+        (setq start (with-current-buffer console (point-max)))
+        (qf-test-key "R")
+        (setq output (qf-test-result console start))
+        (should (string-match-p "^残差 0\\(?:\\.0\\)? *$" output))
+        (should (string-match-p "^解 1\\(?:\\.0\\)? 2\\(?:\\.0\\)? *$" output))
+        (qf-test-key "C")
+        (should (eq console (current-buffer)))
+        (goto-char start) (search-forward "残差") (forward-line 1)
+        (push-mark (point) t t) (forward-line 2)
+        (let ((transient-mark-mode t) (mark-active t)) (qf-test-key "L"))
+        (deactivate-mark)
+        (should (equal (replace-regexp-in-string "\\.0\\>" "" (current-kill 0))
+                       "\\begin{bmatrix}\n  3 & 1 & 5 \\\\\n  1 & 2 & 5\n\\end{bmatrix}"))
+        (goto-char (point-max)) (insert "17+1")
+        (with-current-buffer source (should-error (qf-test-key "R") :type 'user-error))
+        (setq start (point-max)) (call-interactively (key-binding (kbd "RET")))
+        (should (string-match-p "^\\(?:\\[1\\] \\)?18$" (qf-test-result console start)))
+        (pop-to-buffer source)
+        (dolist (pair (list (cons fail "QF_OOPS") (cons check "^KEPT 3\\(?:\\.0\\)? *$")))
+          (setq start (with-current-buffer console (point-max)))
+          (qf-test-submit (car pair))
+          (should (eq proc (get-buffer-process qf-lab-buffer)))
+          (should (string-match-p (cdr pair) (qf-test-result console start))))
+        (should (buffer-modified-p)) (should (equal before (qf-test-digest file)))
+        (let ((other (expand-file-name (concat "第二份 实验" (file-name-extension file t)) qf-cache)))
+          (write-region fresh nil other nil 'silent) (find-file other)
+          (qf-test-key "R")
+          (should-not (eq console qf-lab-buffer))
+          (should (string-match-p "^FRESH false *$" (downcase (qf-test-result qf-lab-buffer 1))))
+          (qf-test-key "K") (kill-buffer (current-buffer)))
+        (switch-to-buffer source)
+        (setq start (with-current-buffer console (point-max)))
+        (qf-test-submit pause)
+        (with-current-buffer console
+          (qf-test-wait (lambda () (goto-char start) (re-search-forward "^PID +\\([0-9]+\\)" nil t)))
+          (setq pid (string-to-number (match-string 1)))
+          (should (process-attributes pid)) (should qf-lab-busy)
+          (qf-test-key "K")
+          (qf-test-wait (lambda () (not (process-attributes pid))))
+          (should-not qf-lab-busy) (should-not (process-live-p proc))
+          (should-error (qf-lab-return) :type 'user-error))
+        (qf-test-submit fresh)
+        (should-not (eq qf-lab-buffer console))
+        (should (string-match-p "^FRESH false *$" (downcase (qf-test-result qf-lab-buffer 1))))
+        (qf-test-submit quit)
+        (with-current-buffer qf-lab-buffer
+          (qf-test-wait (lambda () (not (comint-check-proc (current-buffer)))))
+          (should-not qf-lab-busy) (should (string-search "实验已结束" (buffer-string))))
+        (should (equal before (qf-test-digest file)))
+        (revert-buffer t t)
+        (let* ((comp (qf-test-key "r")) (job (get-buffer-process comp)))
+          (qf-test-wait (lambda () (not (process-live-p job))))
+          (should (zerop (process-exit-status job)))
+          (with-current-buffer comp (should (string-search "残差 0" (buffer-string)))))
+        (kill-buffer source)))))
+
+(ert-deftest qf-integration-python ()
+  (qf-test-solve "Python" "raise ValueError('QF_OOPS')" "print('KEPT', sum(x))"
+                 "print('FRESH', 'x' in globals())"
+                 "import os,time; print('PID',os.getpid()); time.sleep(60)" "raise SystemExit(3)"))
+
+(ert-deftest qf-integration-r ()
+  (qf-test-solve "R" "stop('QF_OOPS')" "cat('KEPT',sum(x),'\\n')"
+                 "cat('FRESH',exists('x',inherits=FALSE),'\\n')"
+                 "cat('PID',Sys.getpid(),'\\n'); flush(stdout()); Sys.sleep(60)" "quit('no', status=3)"))
+
+(ert-deftest qf-integration-julia ()
+  (qf-test-solve "Julia" "error(\"QF_OOPS\")" "println(\"KEPT \",sum(x))"
+                 "println(\"FRESH \",isdefined(Main,:x))"
+                 "println(\"PID \",getpid()); flush(stdout); sleep(60)" "exit(3)"))

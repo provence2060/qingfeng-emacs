@@ -11,7 +11,7 @@
   "Navigate the workbench without a mouse."
   (keymap-local-set "TAB" #'forward-button)
   (keymap-local-set "<backtab>" #'backward-button)
-  (setq-local mode-line-format '("  清风  1.4   ·   TAB 选择   RET 打开   C-g 取消")))
+  (setq-local mode-line-format '("  清风  1.5   ·   TAB 选择   RET 打开   C-g 取消")))
 
 (defun qf-demo ()
   "Open a new editable copy, never edit the shipped example."
@@ -33,14 +33,26 @@
     (qf-open-example (expand-file-name "paper.tex" dir))
     (message "论文练习稿：C-c q I 查同目录书目，C-c q T 写定理，C-c q X 引用")))
 
+(defun qf-lab-demo ()
+  "Open a private copy of the same linear system in one of three languages."
+  (interactive)
+  (let* ((choices '(("Python" . "py") ("R" . "R") ("Julia" . "jl")))
+         (name (completing-read "数值算例：" choices nil t nil nil "Python"))
+         (ext (cdr (assoc name choices))))
+    (unless ext (user-error "请选择 Python、R 或 Julia"))
+    (qf-example-copy (concat "examples/solve." ext) "实验-")
+    (message "%s" "C-c q R 运行第一段，再移到第二个 # %% 运行求解；C-c q K 结束")))
+
 (defun qf-open-example (file)
   (find-file file)
   (goto-char (point-min))
-  (search-forward "% 在下一空行")
-  (forward-line 1))
+  (when (equal (file-name-extension file) "tex")
+    (search-forward "% 在下一空行")
+    (forward-line 1)))
 
 (defun qf-example-copy (template prefix)
-  (let ((file (make-temp-file (expand-file-name prefix qf-cache) nil ".tex")))
+  (let ((file (make-temp-file (expand-file-name prefix qf-cache) nil
+                              (file-name-extension template t))))
     (with-temp-buffer
       (insert-file-contents (expand-file-name template qf-root))
       (write-region (point-min) (point-max) file nil 'silent))
@@ -58,6 +70,7 @@
                          (directory-files qf-cache t "\\`论文-[[:alnum:]]+\\'")))
          (files (seq-filter #'qf-draft-p
                             (append papers
+                                    (directory-files qf-cache t "\\`实验-[[:alnum:]]+\\.\\(?:py\\|R\\|jl\\)\\'")
                                     (directory-files qf-cache t "\\`\\(?:特征值\\|金陵\\)-[[:alnum:]]+\\.tex\\'"))))
          (choices (mapcar
                    (lambda (file)
@@ -103,7 +116,7 @@
       (let ((inhibit-read-only t))
         (erase-buffer)
         (insert (propertize "\n  清风数学工作台" 'face '(:inherit font-lock-function-name-face :height 1.3 :weight bold))
-                (propertize "    Qingfeng Emacs  /  1.4\n" 'face 'shadow)
+                (propertize "    Qingfeng Emacs  /  1.5\n" 'face 'shadow)
                 (propertize "   Close the world. Open the nExt.\n\n" 'face 'shadow)
                 "   按 C-c q 后接下列单键，或点击链接。\n\n   ")
         (qf-home-action "e" "新建例题副本") (insert "     ")
@@ -121,6 +134,9 @@
                 (propertize "\n   研究与项目\n" 'face 'bold))
         (qf-home-row "I 查书目" "T 定理与证明" "X 分类引用" "P 论文练习")
         (qf-home-row "i 插入引用" "v 查看出处" "l 打开论文" "k 阅读笔记")
+        (insert "\n   ") (qf-home-action "E" "数值算例副本")
+        (insert "   Python / R / Julia\n")
+        (qf-home-row "R 运行实验段" "C 控制台" "K 结束实验" "L 复制矩阵")
         (qf-home-row "f 找文件" "g 搜项目" "s 版本状态" "r 运行脚本")
         (qf-home-row "o 本地笔记" "a 提问草稿（仅本地，不发送）")
         (insert "\n   ")

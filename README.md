@@ -1,10 +1,12 @@
 # Qingfeng Emacs · 清风 Emacs
 
-**1.4 · 陈峰 / Feng Chen** · GNU Emacs 30 · [中文操作指南](qingfeng/README.md) · [GPL-3.0](LICENSE)
+**1.5 · 陈峰 / Feng Chen** · GNU Emacs 30 · [中文操作指南](qingfeng/README.md) · [GPL-3.0](LICENSE)
 
 从一道线性代数例题开始：按 `C-c q e` 打开讲义副本，输入 `lx` 后按 `TAB` 写练习，`C-c q n` 转到解答。保存后按 `C-c q b` 编译，`C-c q p` 看 PDF。预览留在用户缓存，不写入源码目录。
 
 A keyboard-first setup for mathematics teaching, numerical experiments and research writing. Uses built-in Emacs libraries. No package bootstrap, telemetry or AI requests at startup. Tested on Ubuntu with GNU Emacs 30.2; macOS support is not hardware-tested.
+
+**1.5 — 数值实验工作台。** 按 `C-c q E` 复制 Python、R 或 Julia 算例；在 `# %%` 段落上按 `C-c q R` 运行，`C-c q C` 打开同一脚本的控制台，`C-c q K` 结束并丢弃会话变量，`C-c q L` 把选中的数值表复制为 LaTeX `bmatrix`。控制台通过本机 `~/MathLab/lab` 运行，不在启动时执行，也不把源码发送到网络。
 
 **1.4 — 从书目到证明。** 按 `C-c q P` 新建《残差与误差》论文练习稿和独立书目，`C-c q I` 按作者、题名、年份或键查文献，`C-c q T` 写定理与证明，`C-c q X` 分类引用。试用只需示例书目，无需个人论文库。
 
@@ -53,7 +55,11 @@ Press `C-c q`, then a letter; `?` returns to the workbench. `C-g` cancels. The i
 | `l` / `k` | At a citation key, open a paper / reading note |
 | `f` / `g` / `s` | Project file / search / version control |
 | `o` / `a` | Visit a local note / draft an AI question locally, without sending it |
+| `E` / `R` | New numerical exercise / confirm and run a selection, `# %%` cell or current line |
+| `C` / `K` / `L` | Open the script's console / stop it / copy a numeric selection as a LaTeX matrix |
 | `r` | Run a saved Python, R or Julia script with an optional local MathLab wrapper |
+
+**Numerical experiments.** Open an exercise with `E`, run the two cells in order with `R`, then try `sum(x)` in `C`. Wait for `qf>` after each submission. Each source buffer has a separate interpreter. `R` uses the current text without saving; `r` starts a fresh process from disk. `L` copies to the kill ring, which may sync with the desktop clipboard. Nothing is inserted into a paper automatically. Only run trusted code: this is not a sandbox. The console uses stdin for its protocol and does not support interactive input from the submitted program.
 
 **Research writing.** `P` copies [paper.tex](qingfeng/paper.tex) and [references.bib](qingfeng/references.bib) into a new cache directory. With `I`, choose the saved `.bib`, filter by author, year, title or key, then cite, visit the entry, or open an existing local paper or note. `C-u C-c q I` switches files. No background indexing, downloads or bibliography edits. This is a picker for entries recognized by Emacs, not a validator. The sample uses classic BibTeX and `amsthm`. In your own document, define the environments and bibliography first. `T` can wrap selected text; `X` inserts `\ref` or `\eqref` according to the RefTeX label type.
 
@@ -85,9 +91,18 @@ emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (mak
   -l qingfeng/init.el -l qingfeng/qf-tests.el -f ert-run-tests-batch-and-exit
 ```
 
+## 可选实测 / MathLab integration
+
+The separate [integration tests](qingfeng/qf-lab-integration.el) execute trusted samples, deliberately stop calculations and check the interpreter PIDs on Ubuntu. Run only after reviewing the code and configuring the local launcher. Its Python console must accept `core python -B -I -u DRIVER TOKEN`; R and Julia use the same prefixes as whole-file execution, followed by `DRIVER TOKEN`. The examples need NumPy, base R and Julia's LinearAlgebra. No runtime is installed by the editor.
+
+```sh
+emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (make-temp-file "qf-real-" t)) temporary-file-directory user-emacs-directory)' \
+  -l qingfeng/init.el -l qingfeng/qf-lab-integration.el -f ert-run-tests-batch-and-exit
+```
+
 ## 继承与借鉴 / Provenance
 
-1.4 由陈峰维护。以下源码和原文于 2026-12-27 核对。仅三个教学模板取自旧仓；不加载旧包管理器或整套第三方配置。
+1.5 由陈峰维护。1.1–1.4 所列源码和原文于 2026-12-27 核对。仅三个教学模板取自旧仓；不加载旧包管理器或整套第三方配置。
 
 - [provence2060/.emacs.d · S-EMACS](https://github.com/provence2060/.emacs.d/tree/a45f86bbff5ea703351bfc0891eaa8c695a92e11/snippets/latex-mode), derived from [MatthewZMD/M-EMACS](https://github.com/MatthewZMD/.emacs.d). The three original snippets and GPL license are retained. The keyboard workbench continues the earlier dashboard’s motto.
 - [Steve Purcell, emacs.d](https://github.com/purcell/emacs.d/blob/0d607186baf20afc30ef7e6a9e8f6413f480af8f/init.el#L19): small feature modules, separate local settings and startup timing.
@@ -102,3 +117,6 @@ emacs -Q --batch --eval '(setq user-emacs-directory (file-name-as-directory (mak
 
 - 1.4 · N. J. Higham, *Managing BibTeX Files with Emacs* and *dot-emacs* (links above, design references retained from 1.3): typed labels and moving from a citation to reading material. The single-file picker and exercise are local implementations.
 - 1.4 · GNU Emacs 30.2, `textmodes/bibtex.el` (`bibtex-map-entries`, `bibtex-parse-entry`, `bibtex-search-entry`) and RefTeX; American Mathematical Society, `amsthm.sty` v2.20.6; BibTeX `plain.bst` (TeX Live 2026). Local source checks and exercise builds, 2026-12-27: entry fields, label types, proof environments and numbered references. An unterminated last entry stalled iteration on Emacs 30.2; only the temporary parsing copy receives a final newline.
+
+- 1.5 · GNU Emacs 30.2, local `comint`, `hex-util`, `set-process-sentinel` and `interrupt-process` documentation and behavior, checked 2026-12-28: pipe input, output framing and transcript cleanup. [Offline regression cases](qingfeng/qf-tests.el) include a record separator before a split marker.
+- 1.5 · Qingfeng Emacs, [linear system examples](qingfeng/examples) and [local integration tests](qingfeng/qf-lab-integration.el), 2026-12-28. Python 3.12.16 / NumPy 2.5.5, R 4.6.2 and Julia 1.13.5 via MathLab: one system, separate processes, error recovery, termination and fresh variables. The launcher and local environments are not part of this repository.
